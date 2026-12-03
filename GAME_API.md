@@ -1,0 +1,239 @@
+# BeCode 2D game API
+
+This document lists every command BeCode provides for making 2D games. The
+game module is available when BeCode is built with the `game` feature:
+
+```bash
+cargo run --features game -- examples/game.bc
+```
+
+All game commands are ordinary functions. A game script is a normal BeCode
+program; after the top-level code runs, the engine looks for two callbacks
+and calls them every frame:
+
+- `on_update(dt)` — update positions, read input, etc. (`dt` = seconds since
+  the last frame).
+- `on_draw()` — draw everything.
+
+## Opening a window
+
+### `window(width, height, title)`
+
+Open the game window.
+
+```text
+window 400 300 "My BeCode Game"
+```
+
+You must call this before any drawing command. It also switches the program
+into game mode, so after the script finishes the engine starts calling
+`on_update` / `on_draw` every frame.
+
+## Clearing the screen
+
+### `clear(color)`
+
+Fill the whole window with one color. Call this at the start of `on_draw`.
+
+```text
+clear "black"
+clear "skyblue"
+clear "#2a2a2a"
+clear "rgb(34, 34, 34)"
+```
+
+## Colors
+
+Colors can be given as:
+
+- A color name: `"red"`, `"green"`, `"blue"`, `"black"`, `"white"`,
+  `"yellow"`, `"magenta"`, `"gray"`, `"lime"`, `"pink"`, `"purple"`,
+  `"orange"`, `"beige"`, `"brown"`, `"maroon"`, `"gold"`, `"skyblue"`
+- A hex string: `"#ff0000"`, `"#2a2a2a"`, `"#ff0000ff"` (with alpha)
+- An RGB string: `"rgb(255, 0, 0)"`
+
+## Drawing shapes
+
+### `draw_rect(x, y, width, height, color)`
+
+Draw a filled rectangle.
+
+```text
+draw_rect 100 100 50 50 "red"
+```
+
+### `draw_circle(x, y, radius, color)`
+
+Draw a filled circle.
+
+```text
+draw_circle 200 150 30 "yellow"
+```
+
+### `draw_line(x1, y1, x2, y2, thickness, color)`
+
+Draw a line.
+
+```text
+draw_line 0 0 400 300 3 "white"
+```
+
+## Drawing text
+
+### `draw_text(text, x, y, size, color)`
+
+Draw text on the screen.
+
+```text
+draw_text "Score: " + str(score) 10 10 20 "white"
+```
+
+## Sprites (images)
+
+### `load_sprite(name, path)`
+
+Load an image file and remember it under `name`. The image is loaded before
+the first frame.
+
+```text
+load_sprite "player" "player.png"
+```
+
+### `draw_sprite(name, x, y)`
+
+Draw a loaded sprite at `x`, `y`.
+
+```text
+draw_sprite "player" ball_x ball_y
+```
+
+You must call `load_sprite` before `draw_sprite`, otherwise you get a
+runtime error.
+
+## Input
+
+### `key_pressed(key)`
+
+Returns `true` the moment the key was pressed this frame. Good for one-shot
+actions (jump, shoot, start).
+
+```text
+if key_pressed "space" then
+    ball_dy = -ball_dy
+end
+```
+
+### `key_down(key)`
+
+Returns `true` while the key is held down. Good for continuous movement.
+
+```text
+if key_down "left" then paddle_x = paddle_x - 6 end
+```
+
+### `mouse_x` / `mouse_y`
+
+The current mouse position (numbers).
+
+```text
+draw_circle mouse_x mouse_y 5 "cyan"
+```
+
+### `mouse_button_down(button)`
+
+Returns `true` while the mouse button is held. `button` is `"left"`,
+`"right"`, or `"middle"`.
+
+```text
+if mouse_button_down "left" then
+    print "click!"
+end
+```
+
+### Key names
+
+Recognized key names include:
+
+`left`, `right`, `up`, `down`, `space`, `enter`, `escape`, `esc`, `tab`,
+`backspace`, `delete`, `shift`, `ctrl`, `alt`, and any single letter
+`a`–`z`, digit `0`–`9`, or function key `f1`–`f12`.
+
+## Sound
+
+### `load_sound(name, path)`
+
+Load a sound file under `name`. Loaded before the first frame.
+
+```text
+load_sound "jump" "jump.wav"
+```
+
+### `play_sound(name)`
+
+Play a loaded sound.
+
+```text
+play_sound "jump"
+```
+
+### `stop_sound(name)`
+
+Stop a loaded sound.
+
+```text
+stop_sound "jump"
+```
+
+## Complete example: paddle ball
+
+```text
+window 400 300 "BeCode Paddle Ball"
+
+paddle_x = 175
+paddle_w = 80
+ball_x = 200
+ball_y = 150
+ball_dx = 3
+ball_dy = 2
+score = 0
+
+def on_update(dt) then
+    if key_pressed "left" then paddle_x = paddle_x - 6 end
+    if key_pressed "right" then paddle_x = paddle_x + 6 end
+    if paddle_x < 0 then paddle_x = 0 end
+    if paddle_x > 400 - paddle_w then paddle_x = 400 - paddle_w end
+
+    ball_x = ball_x + ball_dx
+    ball_y = ball_y + ball_dy
+
+    if ball_x < 10 or ball_x > 390 then ball_dx = -ball_dx end
+    if ball_y < 10 then ball_dy = -ball_dy end
+
+    if ball_y > 290 then
+        if ball_x > paddle_x and ball_x < paddle_x + paddle_w then
+            ball_dy = -ball_dy
+            score = score + 1
+        else
+            print "Game over!  Score: " + str(score)
+        end
+    end
+end
+
+def on_draw() then
+    clear "black"
+    draw_rect paddle_x 290 paddle_w 10 "white"
+    draw_circle ball_x ball_y 8 "yellow"
+    draw_text "Score: " + str(score) 10 10 20 "white"
+end
+```
+
+## How it works under the hood
+
+Game commands are implemented on top of [macroquad](https://macroquad.rs), a
+small Rust game engine. When you run a game:
+
+1. The top-level script runs and defines `on_update` / `on_draw`, loads
+   assets, and opens the window.
+2. Every pending sprite and sound is loaded.
+3. Each frame, `on_update(dt)` runs, then `on_draw()` runs, then the frame
+   is shown.

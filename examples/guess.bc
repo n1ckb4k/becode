@@ -1,0 +1,22 @@
+# Guess the number - a simple BeCode game
+print "----------------------------------------"
+print "  GUESS MY NUMBER (1 to 100)"
+print "----------------------------------------"
+
+secret = int(rand_range(1, 101))
+guess = 0
+tries = 0
+
+while guess != secret then
+    guess = int(input("Your guess: "))
+    tries = tries + 1
+    if guess < secret then
+        print "Too low!  Try again."
+    else
+        if guess > secret then
+            print "Too high!  Try again."
+        end
+    end
+end
+
+print "Correct!  You found it in " + str(tries) + " tries."

@@ -1,0 +1,47 @@
+# A tiny paddle ball game in BeCode.
+# Run with:  cargo run --features game -- examples/game.bc
+# (Requires the macroquad crate, fetched from crates.io.)
+
+window 400 300 "BeCode Paddle Ball"
+
+paddle_x = 175
+paddle_w = 80
+paddle_h = 10
+ball_x = 200
+ball_y = 150
+ball_dx = 3
+ball_dy = 2
+score = 0
+
+def on_update(dt) then
+    # Move the paddle with the left/right arrow keys
+    if key_pressed "left" then paddle_x = paddle_x - 6 end
+    if key_pressed "right" then paddle_x = paddle_x + 6 end
+    if paddle_x < 0 then paddle_x = 0 end
+    if paddle_x > 400 - paddle_w then paddle_x = 400 - paddle_w end
+
+    # Move the ball
+    ball_x = ball_x + ball_dx
+    ball_y = ball_y + ball_dy
+
+    # Bounce off walls
+    if ball_x < 10 or ball_x > 390 then ball_dx = -ball_dx end
+    if ball_y < 10 then ball_dy = -ball_dy end
+
+    # Hit the paddle?
+    if ball_y > 290 - paddle_h then
+        if ball_x > paddle_x and ball_x < paddle_x + paddle_w then
+            ball_dy = -ball_dy
+            score = score + 1
+        else
+            print "Game over!  Final score: " + str(score)
+        end
+    end
+end
+
+def on_draw() then
+    clear "black"
+    draw_rect paddle_x 290 paddle_w paddle_h "white"
+    draw_circle ball_x ball_y 8 "yellow"
+    draw_text "Score: " + str(score) 10 10 20 "white"
+end
