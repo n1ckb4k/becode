@@ -64,7 +64,7 @@ pub enum Value {
     Null,
     /// An ordered list of values.
     List(Vec<Value>),
-    /// A function defined in BeCode source (`def name(params) ... end`).
+    /// A function defined in BeCode source (`define name(params): ...`).
     Function {
         /// The parameter names.
         params: Vec<String>,

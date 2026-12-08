@@ -76,7 +76,16 @@ fn int_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError
     if args.len() != 1 {
         return Err(BeCodeError::runtime("int(value) expects 1 argument", interp.current_span));
     }
-    let n = args[0].as_num(interp.current_span)?;
+    let n = match &args[0] {
+        Value::Num(n) => *n,
+        Value::Str(s) => s.trim().parse::<f64>().map_err(|_| {
+            BeCodeError::runtime(format!("cannot convert '{}' to a number", s), interp.current_span)
+        })?,
+        other => return Err(BeCodeError::runtime(
+            format!("cannot convert {} to a number", other.type_name()),
+            interp.current_span,
+        )),
+    };
     Ok(Value::Num(n.trunc() as f64))
 }
 
@@ -84,7 +93,17 @@ fn float_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeErr
     if args.len() != 1 {
         return Err(BeCodeError::runtime("float(value) expects 1 argument", interp.current_span));
     }
-    args[0].as_num(interp.current_span).map(Value::Num)
+    let n = match &args[0] {
+        Value::Num(n) => *n,
+        Value::Str(s) => s.trim().parse::<f64>().map_err(|_| {
+            BeCodeError::runtime(format!("cannot convert '{}' to a number", s), interp.current_span)
+        })?,
+        other => return Err(BeCodeError::runtime(
+            format!("cannot convert {} to a number", other.type_name()),
+            interp.current_span,
+        )),
+    };
+    Ok(Value::Num(n))
 }
 
 fn str_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
@@ -192,11 +211,8 @@ fn pow_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError
     Ok(Value::Num(a.powf(b)))
 }
 
-fn rand_fn(interp: &mut Interpreter, _args: &[Value]) -> Result<Value, BeCodeError> {
-    if !_args.is_empty() {
-        return Err(BeCodeError::runtime("rand() expects 0 arguments", interp.current_span));
-    }
-    Ok(Value::Num(interp.next_rng()))
+fn rand_fn(_interp: &mut Interpreter, _args: &[Value]) -> Result<Value, BeCodeError> {
+    Ok(Value::Num(_interp.next_rng()))
 }
 
 fn rand_range_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {

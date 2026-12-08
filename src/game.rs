@@ -20,19 +20,19 @@
 //! Example:
 //! ```text
 //! window 400 300 "Bouncing Ball"
-//! ball_x = 200
-//! ball_y = 150
-//! ball_dx = 3
-//! ball_dy = 2
+//! ball_x is 200
+//! ball_y is 150
+//! ball_dx is 3
+//! ball_dy is 2
 //!
-//! def on_update(dt) then
-//!   ball_x = ball_x + ball_dx
-//!   ball_y = ball_y + ball_dy
-//!   if ball_x > 380 or ball_x < 20 then ball_dx = -ball_dx end
-//!   if ball_y > 280 or ball_y < 20 then ball_dy = -ball_dy end
+//! define on_update(dt) then
+//!   ball_x is ball_x + ball_dx
+//!   ball_y is ball_y + ball_dy
+//!   if ball_x is greater than 380 or ball_x is less than 20 then ball_dx is -ball_dx end
+//!   if ball_y is greater than 280 or ball_y is less than 20 then ball_dy is -ball_dy end
 //! end
 //!
-//! def on_draw() then
+//! define on_draw() then
 //!   clear "black"
 //!   draw_circle ball_x ball_y 20 "yellow"
 //! end
@@ -301,8 +301,6 @@ fn window_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeEr
     let w = args[0].as_num(interp.current_span)?;
     let h = args[1].as_num(interp.current_span)?;
     let _title = args[2].as_str(interp.current_span)?;
-    // macroquad 0.4 sets the window title at startup, so we can only request
-    // the size here. The title is accepted for API compatibility.
     let ctx = std::rc::Rc::new(std::cell::RefCell::new(GameContext::new()));
     {
         let mut g = ctx.borrow_mut();
@@ -330,7 +328,7 @@ fn clear_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeErr
 fn draw_rect_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
     if args.len() != 5 {
         return Err(crate::error::BeCodeError::runtime(
-            "draw_rect(x, y, w, h, color) expects 5 arguments",
+            "draw_rect(x, y, width, height, color) expects 5 arguments",
             interp.current_span,
         ));
     }

@@ -1,7 +1,7 @@
 # BeCode (a.k.a. beginnercode)
 
-**A beginner-friendly programming language, written in Rust, with built-in
-commands for making 2D games.**
+**A beginner-friendly programming language written in Rust, with Python-inspired,
+indentation-based syntax and built-in commands for making 2D games.**
 
 - **Project home:** https://github.com/n1ckb4k/becode.git
 - **Owner:** `n1ckb4k`
@@ -11,36 +11,40 @@ commands for making 2D games.**
 ## The idea
 
 BeCode is designed to be the *first* language a new programmer ever learns.
-The syntax is deliberately close to plain English, there are no semicolons,
-no curly braces, and no types to declare. At the same time it is a real
-language: variables, conditionals, loops, functions, lists, and a standard
-library.
+The syntax is deliberately close to plain English — inspired by Python, but
+even more like text:
+
+- Indentation-based blocks (no braces, no `end` keywords required)
+- `is` for assignment (`name is "Ada"`)
+- Natural comparisons (`is equal to`, `is greater than`, `is less than`)
+- `print` and `input` without required parentheses
+- `define` for functions, `otherwise` instead of `else`
 
 And because beginners often want to make games, BeCode ships with a complete
 set of 2D game commands: open a window, draw shapes and text, show sprites,
 read the keyboard and mouse, and play sounds.
 
 ```text
-print("Hello, world!")
+print "Hello, world!"
 
-name = "Ada"
-age = 12
+name is "Ada"
+age is 12
 
-if age >= 18 then
-    print(name + " is an adult")
-else
-    print(name + " is still learning")
+if age is greater than or equal to 18 then
+    print name + " is an adult"
+otherwise
+    print name + " is still learning"
 end
 
-for i = 1 to 5 then
-    print("count " + str(i))
+for i from 1 to 5 then
+    print "count " + str(i)
 end
 
-def add(a, b) then
+define add(a, b) then
     return a + b
 end
 
-print("2 + 3 = " + str(add(2, 3)))
+print "2 + 3 = " + str(add(2, 3))
 ```
 
 ## Installation
@@ -57,8 +61,8 @@ cd becode
 cargo build --release
 ```
 
-The binary is `target/release/becode` (or `target/debug/becode` for a debug
-build). You can copy it anywhere on your `PATH`.
+The binary is `target/release/becode` (or `target/debug/becode`). Copy it
+anywhere on your `PATH`.
 
 ## Usage
 
@@ -79,27 +83,26 @@ cargo run --features game -- examples/game.bc
 
 A game script defines two callbacks that run every frame:
 
-- `on_update(dt)` — move objects and read input (`dt` = seconds since last
-  frame)
+- `on_update(dt)` — move objects and read input (`dt` = seconds since last frame)
 - `on_draw()` — draw everything
 
 Example:
 
 ```text
 window 400 300 "My Game"
-ball_x = 200
-ball_y = 150
-ball_dx = 3
-ball_dy = 2
+ball_x is 200
+ball_y is 150
+ball_dx is 3
+ball_dy is 2
 
-def on_update(dt) then
-    ball_x = ball_x + ball_dx
-    ball_y = ball_y + ball_dy
-    if ball_x > 390 or ball_x < 10 then ball_dx = -ball_dx end
-    if ball_y > 290 or ball_y < 10 then ball_dy = -ball_dy end
+define on_update(dt) then
+    ball_x is ball_x + ball_dx
+    ball_y is ball_y + ball_dy
+    if ball_x is greater than 390 or ball_x is less than 10 then ball_dx is -ball_dx end
+    if ball_y is greater than 290 or ball_y is less than 10 then ball_dy is -ball_dy end
 end
 
-def on_draw() then
+define on_draw() then
     clear "black"
     draw_circle ball_x ball_y 20 "yellow"
 end
@@ -121,7 +124,7 @@ becode/
 ├── src/                # the Rust implementation
 │   ├── main.rs         # command-line runner
 │   ├── lib.rs          # library exports
-│   ├── lexer.rs        # tokenizer
+│   ├── lexer.rs        # tokenizer (with indentation tracking)
 │   ├── parser.rs       # builds the AST
 │   ├── ast.rs          # AST nodes
 │   ├── value.rs        # runtime values and scopes
@@ -132,6 +135,7 @@ becode/
 └── examples/           # example .bc programs
     ├── hello.bc
     ├── guess.bc
+    ├── test_features.bc
     └── game.bc
 ```
 

@@ -7,6 +7,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use std::io::Write;
+
 use crate::ast::{BinaryOp, Expr, Stmt, UnaryOp};
 use crate::error::{BeCodeError, Span};
 use crate::value::{Env, Value};
@@ -27,7 +29,7 @@ pub struct Interpreter {
     rng: u64,
     /// `true` once `window(...)` has been called (game mode).
     pub game_mode: bool,
-    /// The 2D game context (textures, sounds, pending asset loads).
+    /// The 2D game context (textures, sounds, and pending asset loads).
     #[cfg(feature = "game")]
     pub game_ctx: Option<Rc<RefCell<GameContext>>>,
     /// The span most recently being executed (used as a fallback location in
@@ -79,13 +81,34 @@ impl Interpreter {
 
     fn exec_stmt(&mut self, stmt: &Stmt) -> Result<Flow, BeCodeError> {
         match stmt {
-            Stmt::Let { name, value } => {
-                let v = self.eval_expr(value)?;
-                self.env.borrow_mut().define(name.clone(), v);
+            Stmt::Print { values } => {
+                let out: Vec<String> = values.iter().map(|v| {
+                    self.eval_expr(v).map(|v| v.to_string())
+                }).collect::<Result<Vec<_>, _>>()?;
+                println!("{}", out.join(" "));
                 Ok(Flow::Continue)
             }
-            Stmt::Expr(expr) => {
-                self.eval_expr(expr)?;
+            Stmt::Input { prompt } => {
+                if let Some(p) = prompt {
+                    let prompt_str = self.eval_expr(p)?.as_str(self.current_span)?;
+                    print!("{}", prompt_str);
+                    std::io::stdout().flush().map_err(|e| {
+                        BeCodeError::io(format!("could not write prompt: {}", e))
+                    })?;
+                }
+                let mut line = String::new();
+                std::io::stdin()
+                    .read_line(&mut line)
+                    .map_err(|e| BeCodeError::io(format!("could not read input: {}", e)))?;
+                let _ = line.trim_end_matches(&['\n', '\r'][..]);
+                // Input as a statement: discard the result (or assign via `name is input ...`)
+                // Actually `input` as a statement reads and discards.
+                // For assignment, `name is input ...` is handled by Assign + Call.
+                Ok(Flow::Continue)
+            }
+            Stmt::Assign { name, value } => {
+                let v = self.eval_expr(value)?;
+                self.env.borrow_mut().define(name.clone(), v);
                 Ok(Flow::Continue)
             }
             Stmt::If { condition, then_branch, else_branch } => {
@@ -103,7 +126,6 @@ impl Interpreter {
                     None => 1.0,
                 };
                 let mut count = 0u64;
-                // Safety cap so a bad `for` loop cannot hang forever.
                 let max_iterations = 10_000_000;
                 let forward = step > 0.0;
                 while if forward { i <= end } else { i >= end } {
@@ -157,6 +179,10 @@ impl Interpreter {
                 };
                 Ok(Flow::Return(v))
             }
+            Stmt::Expr(expr) => {
+                self.eval_expr(expr)?;
+                Ok(Flow::Continue)
+            }
         }
     }
 
@@ -167,13 +193,6 @@ impl Interpreter {
             Expr::Str(s) => Ok(Value::Str(s.clone())),
             Expr::Bool(b) => Ok(Value::Bool(*b)),
             Expr::Null => Ok(Value::Null),
-            Expr::List(items) => {
-                let mut values = Vec::with_capacity(items.len());
-                for item in items {
-                    values.push(self.eval_expr(item)?);
-                }
-                Ok(Value::List(values))
-            }
             Expr::Var(name) => {
                 self.env.borrow().get(name).ok_or_else(|| {
                     BeCodeError::runtime(
@@ -181,6 +200,13 @@ impl Interpreter {
                         self.current_span,
                     )
                 })
+            }
+            Expr::List(items) => {
+                let mut values = Vec::with_capacity(items.len());
+                for item in items {
+                    values.push(self.eval_expr(item)?);
+                }
+                Ok(Value::List(values))
             }
             Expr::Binary { left, op, right } => {
                 let l = self.eval_expr(left)?;
@@ -280,10 +306,7 @@ impl Interpreter {
                 (Value::Str(a), Value::Str(b)) => Ok(Value::Str(format!("{}{}", a, b))),
                 (Value::Str(a), Value::Num(b)) => Ok(Value::Str(format!("{}{}", a, b))),
                 (Value::Num(a), Value::Str(b)) => Ok(Value::Str(format!("{}{}", a, b))),
-                _ => Err(BeCodeError::runtime(
-                    "cannot add these types",
-                    self.current_span,
-                )),
+                _ => Err(BeCodeError::runtime("cannot add these types", self.current_span)),
             },
             Minus => self.num_binop(l, r, |a, b| Value::Num(a - b)),
             Star => self.num_binop(l, r, |a, b| Value::Num(a * b)),

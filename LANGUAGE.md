@@ -2,7 +2,8 @@
 
 This document describes the BeCode programming language in full. BeCode is
 dynamically typed (you never write `int` or `str` when declaring a variable),
-case-sensitive, and line-oriented (no semicolons, no braces).
+case-sensitive, and uses indentation for blocks (like Python). No semicolons,
+no braces, no `end` keywords required.
 
 See [`GAME_API.md`](GAME_API.md) for the 2D game commands.
 
@@ -17,7 +18,7 @@ See [`GAME_API.md`](GAME_API.md) for the 2D game commands.
 7. [Type conversion](#type-conversion)
 8. [Lists](#lists)
 9. [Truthiness](#truthiness)
-10. [If / else](#if--else)
+10. [If / otherwise](#if--otherwise)
 11. [For loops](#for-loops)
 12. [While loops](#while-loops)
 13. [Functions](#functions)
@@ -34,7 +35,7 @@ ignored by the interpreter.
 
 ```text
 # This is a comment.
-print("Hello")   # This part is also a comment.
+print "Hello"   # This part is also a comment.
 ```
 
 ---
@@ -50,7 +51,7 @@ BeCode has six kinds of values:
 | Boolean | `true`, `false` | Logical values. |
 | Null | `null` | The absence of a value. |
 | List | `[1, 2, 3]`, `["a", "b"]` | An ordered list of values. |
-| Function | `def ... end` | A reusable block of code. |
+| Function | `define ... then ...` | A reusable block of code. |
 
 Inside a text string you can use these escape sequences:
 
@@ -63,34 +64,35 @@ Inside a text string you can use these escape sequences:
 
 ## Variables
 
-You create a variable by assigning to it. You never declare its type.
+You create a variable by assigning to it with `is` (or `=`). You never
+declare its type.
 
 ```text
-name = "Ada"
-age = 30
-score = 0
-pi = 3.14159
+name is "Ada"
+age is 30
+score is 0
+pi is 3.14159
 ```
 
 A variable holds whatever value you last assigned to it, and its type can
 change over time:
 
 ```text
-x = 10        # x is a number
-x = "hello"   # now x is text
+x is 10        # x is a number
+x is "hello"   # now x is text
 ```
 
 To read a variable, just use its name:
 
 ```text
-print(name)
-print(age + 1)
+print name
+print age + 1
 ```
 
 Using a variable before assigning to it is a runtime error:
 
 ```text
-print(mystery)   # runtime error: unknown variable 'mystery'
+print mystery   # runtime error: unknown variable 'mystery'
 ```
 
 ---
@@ -118,15 +120,23 @@ numbers (and `+` also joins text).
 | `or` | logical or | `a or b` |
 | `not` | logical not | `not a` |
 
-`and`, `or`, and `not` work on any value using
-[truthiness](#truthiness).
+Natural-language comparisons (use `is`):
+
+| Phrase | Meaning | Example |
+|--------|---------|---------|
+| `is equal to` | `==` | `a is equal to b` |
+| `is not equal to` | `!=` | `a is not equal to b` |
+| `is greater than` | `>` | `a is greater than b` |
+| `is less than` | `<` | `a is less than b` |
+| `is greater than or equal to` | `>=` | `a is greater than or equal to b` |
+| `is less than or equal to` | `<=` | `a is less than or equal to b` |
 
 Operator precedence (highest first):
 
 1. `**` (right associative), `-` / `not` (unary)
 2. `*`, `/`, `%`
 3. `+`, `-`
-4. `<`, `>`, `<=`, `>=`, `==`, `!=`
+4. `<`, `>`, `<=`, `>=`, `==`, `!=`, `is ...`
 5. `and`
 6. `or`
 
@@ -139,37 +149,43 @@ Use parentheses `()` to force an order.
 Text values are enclosed in double quotes. The `+` operator joins text:
 
 ```text
-greeting = "Hello, " + name + "!"
-print(greeting)
+greeting is "Hello, " + name + "!"
+print greeting
 ```
 
 You can turn any value into text with `str(...)`:
 
 ```text
-print("Your score is " + str(score))
+print "Your score is " + str(score)
 ```
 
 ---
 
 ## Printing and input
 
-### `print(...)`
+### `print ...`
 
 Print one or more values to the screen, separated by spaces:
 
 ```text
-print("Hello")
-print("The answer is", 42)
-print(name, "is", age, "years old")
+print "Hello"
+print "The answer is" 42
+print name "is" age "years old"
 ```
 
-### `input([prompt])`
+### `input [prompt]`
 
-Read a line of text from the keyboard. `input()` always returns text.
+Read a line of text from the keyboard. `input` always returns text.
 
 ```text
-name = input("What is your name? ")
-print("Hello, " + name + "!")
+name is input "What is your name? "
+print "Hello, " + name + "!"
+```
+
+You can also call `input` without a prompt:
+
+```text
+answer is input
 ```
 
 ---
@@ -193,9 +209,9 @@ Only `null` and `false` convert to `false`; everything else converts to
 A list is an ordered collection of values in square brackets:
 
 ```text
-numbers = [1, 2, 3, 4, 5]
-words = ["cat", "dog", "mouse"]
-mixed = [1, "two", true, null]
+numbers is [1, 2, 3, 4, 5]
+words is ["cat", "dog", "mouse"]
+mixed is [1, "two", true, null]
 ```
 
 Use `len(list)` to get how many items it has. Lists can be joined with `+`
@@ -212,18 +228,18 @@ Every value is either truthy or falsy:
 | `null` | everything else |
 | `false` | all numbers (even `0`), all text (even `""`), all lists, all functions |
 
-This means `if 0 then ...` runs the body (because `0` is truthy in BeCode).
-If you want to check for zero, write `if x == 0 then ...`.
+This means `if 0 then` runs the body (because `0` is truthy in BeCode).
+If you want to check for zero, write `if x is equal to 0 then`.
 
 ---
 
-## If / else
+## If / otherwise
 
 ```text
-if age >= 18 then
-    print("Adult")
-else
-    print("Minor")
+if age is greater than or equal to 18 then
+    print "Adult"
+otherwise
+    print "Minor"
 end
 ```
 
@@ -231,21 +247,19 @@ Rules:
 
 - The condition goes right after `if`.
 - `then` ends the condition line.
-- The body follows, indented however you like (indentation is not required,
-  but it helps readability).
-- `else` is optional.
-- `end` closes the `if`.
-
-You can nest `if` inside `else`:
+- The body follows, indented (indentation is required for blocks).
+- `otherwise` is optional and goes at the same indentation level as `if`.
+- `end` is optional — blocks are terminated by indentation (dedent).
+- You can nest `if` inside `otherwise`.
 
 ```text
-if score > 90 then
-    print("Great job!")
-else
-    if score > 70 then
-        print("Good effort.")
-    else
-        print("Keep practicing!")
+if score is greater than 90 then
+    print "Great job!"
+otherwise
+    if score is greater than 70 then
+        print "Good effort."
+    otherwise
+        print "Keep practicing!"
     end
 end
 ```
@@ -257,25 +271,26 @@ end
 Count from a starting number to an ending number:
 
 ```text
-for i = 1 to 5 then
-    print(i)
+for i from 1 to 5 then
+    print i
 end
 # prints 1 2 3 4 5
 
-for i = 2 to 10 step 2 then
-    print(i)
+for i from 2 to 10 step 2 then
+    print i
 end
 # prints 2 4 6 8 10
 
-for i = 10 to 1 step -1 then
-    print(i)
+for i from 10 to 1 step -1 then
+    print i
 end
 # prints 10 9 8 ... 1
 ```
 
 Rules:
 
-- `for variable = start to end then ... end`
+- `for variable from start to end [step n] then ...`
+- `then` is required after the range.
 - Optional `step n` (default `1`). A negative `step` counts down.
 - The loop variable exists only inside the loop.
 
@@ -289,15 +304,15 @@ accidental infinite loop from freezing your computer.
 Repeat while a condition is true:
 
 ```text
-x = 1
-while x <= 5 then
-    print(x)
-    x = x + 1
+x is 1
+while x is less than or equal to 5 then
+    print x
+    x is x + 1
 end
 ```
 
-The condition is checked *before* each iteration. Like `for`, a `while` loop
-is capped at 10 million iterations.
+The condition is checked *before* each iteration. Like `for`, a `while`
+loop is capped at 10 million iterations.
 
 ---
 
@@ -306,16 +321,16 @@ is capped at 10 million iterations.
 Define a reusable piece of code:
 
 ```text
-def add(a, b) then
+define add(a, b) then
     return a + b
 end
 
-print(add(3, 4))   # prints 7
+print add(3, 4)   # prints 7
 ```
 
 Rules:
 
-- `def name(param1, param2, ...) then ... end`
+- `define name(param1, param2, ...) then ... end`
 - `then` is required after the parameter list.
 - Parameters are local to the function.
 - A function can call other functions, including itself (recursion).
@@ -330,7 +345,7 @@ Calling a function with the wrong number of arguments is a runtime error.
 `return` ends a function and gives back a value:
 
 ```text
-def double(x) then
+define double(x) then
     return x * 2
 end
 ```
@@ -338,8 +353,8 @@ end
 If a function reaches `end` without `return`, it produces `null`.
 
 ```text
-def greet(name) then
-    print("Hello, " + name)
+define greet(name) then
+    print "Hello, " + name
 end
 # greet(...) produces null
 ```
@@ -352,8 +367,8 @@ end
 
 | Function | Description |
 |----------|-------------|
-| `print(...)` | Print values to the screen. |
-| `input([prompt])` | Read text from the keyboard. |
+| `print ...` | Print values to the screen. |
+| `input [prompt]` | Read text from the keyboard. |
 | `int(x)` | Convert to a whole number. |
 | `float(x)` | Convert to a decimal number. |
 | `str(x)` | Convert to text. |
@@ -379,7 +394,7 @@ BeCode reports three kinds of errors, each with a message and (when known)
 the line and column:
 
 - **Lexical error** — the source contains a character BeCode doesn't
-  understand (for example an unterminated string).
+  understand (for example an unterminated string or a tab for indentation).
 - **Parse error** — the source is not valid BeCode grammar.
 - **Runtime error** — the program is valid but something goes wrong while it
   runs (unknown variable, wrong argument count, division by zero, ...).

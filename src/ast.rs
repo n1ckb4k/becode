@@ -1,23 +1,26 @@
 //! # Abstract Syntax Tree (AST)
 //!
-//! The parser turns a flat stream of tokens into a tree of [`Stmt`] and
-//! [`Expr`] nodes. The interpreter then walks this tree to run the program.
+//! The parser turns a stream of [`Token`]s (produced by the lexer) into a
+//! tree of [`Stmt`] and [`Expr`] nodes. The interpreter then walks this tree
+//! to run the program.
 
 /// A statement: something that performs an action but does not produce a
 /// value.
 #[derive(Debug, Clone)]
 pub enum Stmt {
-    /// `name = value` — create or change a variable.
-    Let { name: String, value: Expr },
-    /// A bare expression, usually a function call such as `print("hi")`.
-    Expr(Expr),
-    /// `if condition then ... else ... end`
+    /// `print a, b, c` — print one or more values.
+    Print { values: Vec<Expr> },
+    /// `input [prompt]` — read text from the keyboard (returns a string).
+    Input { prompt: Option<Expr> },
+    /// `name is value` or `name = value` — create or change a variable.
+    Assign { name: String, value: Expr },
+    /// `if condition: ... otherwise: ...` — conditional block.
     If {
         condition: Expr,
         then_branch: Vec<Stmt>,
         else_branch: Vec<Stmt>,
     },
-    /// `for i = start to end [step n] ... end`
+    /// `for i from start to end [step n]: ...` — counted loop.
     For {
         var: String,
         from: Expr,
@@ -25,12 +28,14 @@ pub enum Stmt {
         step: Option<Expr>,
         body: Vec<Stmt>,
     },
-    /// `while condition ... end`
+    /// `while condition: ...` — conditional loop.
     While { condition: Expr, body: Vec<Stmt> },
-    /// `def name(params) then ... end`
+    /// `define name(params): ...` — function definition.
     Func { name: String, params: Vec<String>, body: Vec<Stmt> },
-    /// `return [value]`
+    /// `return [value]` — exit a function with a value.
     Return(Option<Expr>),
+    /// A bare expression statement (usually a function call).
+    Expr(Expr),
 }
 
 /// An expression: something that produces a value.

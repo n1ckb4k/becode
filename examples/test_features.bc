@@ -1,55 +1,56 @@
-print("--- types ---")
-print(type(42))
-print(type("hi"))
-print(type(true))
-print(type(null))
-print(type([1, 2]))
+# Test all language features
+print "--- types ---"
+print type(42)
+print type("hi")
+print type(true)
+print type(null)
+print type([1, 2])
 
-print("--- math ---")
-print(abs(-5))
-print(max(3, 9))
-print(min(3, 9))
-print(round(3.7))
-print(floor(3.7))
-print(ceil(3.2))
-print(sqrt(16))
-print(pow(2, 10))
+print "--- math ---"
+print abs(-5)
+print max(3, 9)
+print min(3, 9)
+print round(3.7)
+print floor(3.7)
+print ceil(3.2)
+print sqrt(16)
+print pow(2, 10)
 
-print("--- logic ---")
-print(true and false)
-print(true or false)
-print(not false)
-print(5 > 3 and 2 < 4)
+print "--- logic ---"
+print true and false
+print true or false
+print not false
+print 5 is greater than 3 and 2 is less than 4
 
-print("--- lists ---")
-nums = [1, 2, 3]
-print(len(nums))
-words = ["cat", "dog"]
-print(len(words))
+print "--- lists ---"
+nums is [1, 2, 3]
+print len(nums)
+words is ["cat", "dog"]
+print len(words)
 
-print("--- nested if ---")
-score = 85
-if score > 90 then
-    print("great")
-else
-    if score > 70 then
-        print("good")
-    else
-        print("keep going")
+print "--- nested if ---"
+score is 85
+if score is greater than 90 then
+    print "great"
+otherwise
+    if score is greater than 70 then
+        print "good"
+    otherwise
+        print "keep going"
     end
 end
 
-print("--- function ---")
-def double(x) then
+print "--- function ---"
+define double(x) then
     return x * 2
 end
-print(double(21))
+print double(21)
 
-print("--- while ---")
-n = 0
-while n < 3 then
-    print("n = " + str(n))
-    n = n + 1
+print "--- while ---"
+n is 0
+while n is less than 3 then
+    print "n = " + str(n)
+    n is n + 1
 end
 
-print("all done")
+print "all done"

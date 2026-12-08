@@ -3,17 +3,17 @@ print "----------------------------------------"
 print "  GUESS MY NUMBER (1 to 100)"
 print "----------------------------------------"
 
-secret = int(rand_range(1, 101))
-guess = 0
-tries = 0
+secret is int(rand_range(1, 101))
+guess is 0
+tries is 0
 
-while guess != secret then
-    guess = int(input("Your guess: "))
-    tries = tries + 1
-    if guess < secret then
+while guess is not equal to secret then
+    guess is int(input("Your guess: "))
+    tries is tries + 1
+    if guess is less than secret then
         print "Too low!  Try again."
-    else
-        if guess > secret then
+    otherwise
+        if guess is greater than secret then
             print "Too high!  Try again."
         end
     end

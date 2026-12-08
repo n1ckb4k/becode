@@ -119,7 +119,7 @@ actions (jump, shoot, start).
 
 ```text
 if key_pressed "space" then
-    ball_dy = -ball_dy
+    ball_dy is -ball_dy
 end
 ```
 
@@ -128,7 +128,7 @@ end
 Returns `true` while the key is held down. Good for continuous movement.
 
 ```text
-if key_down "left" then paddle_x = paddle_x - 6 end
+if key_down "left" then paddle_x is paddle_x - 6 end
 ```
 
 ### `mouse_x` / `mouse_y`
@@ -189,37 +189,37 @@ stop_sound "jump"
 ```text
 window 400 300 "BeCode Paddle Ball"
 
-paddle_x = 175
-paddle_w = 80
-ball_x = 200
-ball_y = 150
-ball_dx = 3
-ball_dy = 2
-score = 0
+paddle_x is 175
+paddle_w is 80
+ball_x is 200
+ball_y is 150
+ball_dx is 3
+ball_dy is 2
+score is 0
 
-def on_update(dt) then
-    if key_pressed "left" then paddle_x = paddle_x - 6 end
-    if key_pressed "right" then paddle_x = paddle_x + 6 end
-    if paddle_x < 0 then paddle_x = 0 end
-    if paddle_x > 400 - paddle_w then paddle_x = 400 - paddle_w end
+define on_update(dt) then
+    if key_pressed "left" then paddle_x is paddle_x - 6 end
+    if key_pressed "right" then paddle_x is paddle_x + 6 end
+    if paddle_x is less than 0 then paddle_x is 0 end
+    if paddle_x is greater than 400 - paddle_w then paddle_x is 400 - paddle_w end
 
-    ball_x = ball_x + ball_dx
-    ball_y = ball_y + ball_dy
+    ball_x is ball_x + ball_dx
+    ball_y is ball_y + ball_dy
 
-    if ball_x < 10 or ball_x > 390 then ball_dx = -ball_dx end
-    if ball_y < 10 then ball_dy = -ball_dy end
+    if ball_x is less than 10 or ball_x is greater than 390 then ball_dx is -ball_dx end
+    if ball_y is less than 10 then ball_dy is -ball_dy end
 
-    if ball_y > 290 then
-        if ball_x > paddle_x and ball_x < paddle_x + paddle_w then
-            ball_dy = -ball_dy
-            score = score + 1
-        else
+    if ball_y is greater than 290 then
+        if ball_x is greater than paddle_x and ball_x is less than paddle_x + paddle_w then
+            ball_dy is -ball_dy
+            score is score + 1
+        otherwise
             print "Game over!  Score: " + str(score)
         end
     end
 end
 
-def on_draw() then
+define on_draw() then
     clear "black"
     draw_rect paddle_x 290 paddle_w 10 "white"
     draw_circle ball_x ball_y 8 "yellow"

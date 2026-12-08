@@ -1,22 +1,22 @@
-# My first BeCode program
-print("Hello, world!")
+# My first BeCode program - Python-inspired, text-like syntax
+print "Hello, world!"
 
-name = "Ada"
-age = 30
+name is "Ada"
+age is 30
 
-if age >= 18 then
-    print(name + " is an adult")
-else
-    print(name + " is a minor")
+if age is greater than or equal to 18 then
+    print name + " is an adult"
+otherwise
+    print name + " is a minor"
 end
 
-for i = 1 to 5 then
-    print("count " + str(i))
+for i from 1 to 5 then
+    print "count " + str(i)
 end
 
-def add(a, b) then
+define add(a, b) then
     return a + b
 end
 
-print("3 + 4 = " + str(add(3, 4)))
-print("random: " + str(rand_range(1, 100)))
+print "3 + 4 = " + str(add(3, 4))
+print "random: " + str(rand_range(1, 100))

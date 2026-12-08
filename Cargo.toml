@@ -1,8 +1,8 @@
 [package]
 name = "becode"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "A beginner-friendly programming language with built-in commands for making 2D games."
+description = "A beginner-friendly programming language with Python-inspired, indentation-based syntax and built-in commands for making 2D games."
 authors = ["n1ckb4k <n1ckb4k@users.noreply.github.com>"]
 repository = "https://github.com/n1ckb4k/becode.git"
 homepage = "https://github.com/n1ckb4k/becode.git"
