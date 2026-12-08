@@ -1,2 +1,6 @@
 /target
 **/*.rs.bak
+
+# SSH keys - never commit private keys
+key.txt
+key.txt.pub
