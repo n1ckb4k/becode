@@ -1,0 +1,10 @@
+# Lesson 1 - Make the computer talk
+# Run me with: becode examples/learning/01_hello.bc
+
+print "Hello!"
+print "My name is Ada"
+print "I like cats"
+
+# Numbers do not need quote marks.
+print 7
+print 7 + 2

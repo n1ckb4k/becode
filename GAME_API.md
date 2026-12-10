@@ -78,6 +78,14 @@ Draw a line.
 draw_line 0 0 400 300 3 "white"
 ```
 
+### `draw_triangle(x1, y1, x2, y2, x3, y3, color)`
+
+Draw a filled triangle with the three corner points.
+
+```text
+draw_triangle 200 50 150 150 250 150 "green"
+```
+
 ## Drawing text
 
 ### `draw_text(text, x, y, size, color)`
@@ -86,6 +94,15 @@ Draw text on the screen.
 
 ```text
 draw_text "Score: " + str(score) 10 10 20 "white"
+```
+
+### `text_width(text, size)`
+
+How wide text will be when drawn (in pixels). Useful for centering.
+
+```text
+w is text_width "Hello" 20
+draw_text "Hello" (400 - w) / 2 100 20 "white"
 ```
 
 ## Sprites (images)
@@ -110,6 +127,15 @@ draw_sprite "player" ball_x ball_y
 You must call `load_sprite` before `draw_sprite`, otherwise you get a
 runtime error.
 
+### `draw_sprite_scaled(name, x, y, scale)`
+
+Draw a loaded sprite bigger or smaller. `scale` is a number: `1` is the
+normal size, `2` is twice as big, `0.5` is half.
+
+```text
+draw_sprite_scaled "player" 100 100 2
+```
+
 ## Input
 
 ### `key_pressed(key)`
@@ -131,6 +157,16 @@ Returns `true` while the key is held down. Good for continuous movement.
 if key_down "left" then paddle_x is paddle_x - 6 end
 ```
 
+### `key_released(key)`
+
+Returns `true` the moment the key is let go. Good for stopping something.
+
+```text
+if key_released "space" then
+    print "let go!"
+end
+```
+
 ### `mouse_x` / `mouse_y`
 
 The current mouse position (numbers).
@@ -150,6 +186,25 @@ if mouse_button_down "left" then
 end
 ```
 
+### `mouse_button_pressed(button)`
+
+Returns `true` only on the first frame the button goes down. Use it for
+one-shot clicks; use `mouse_button_down` for holding.
+
+```text
+if mouse_button_pressed "left" then
+    print "one click!"
+end
+```
+
+### `screen_width` / `screen_height`
+
+The size of the window in pixels.
+
+```text
+draw_circle screen_width / 2 screen_height / 2 10 "red"
+```
+
 ### Key names
 
 Recognized key names include:
@@ -157,6 +212,17 @@ Recognized key names include:
 `left`, `right`, `up`, `down`, `space`, `enter`, `escape`, `esc`, `tab`,
 `backspace`, `delete`, `shift`, `ctrl`, `alt`, and any single letter
 `a`–`z`, digit `0`–`9`, or function key `f1`–`f12`.
+
+## Game info
+
+### `fps()`
+
+How many frames per second the game is drawing. Useful for a performance
+counter.
+
+```text
+draw_text "FPS: " + str(fps()) 10 30 16 "white"
+```
 
 ## Sound
 
@@ -174,6 +240,15 @@ Play a loaded sound.
 
 ```text
 play_sound "jump"
+```
+
+### `play_sound_looped(name)`
+
+Play a loaded sound again and again (music, for example) until it is
+stopped with `stop_sound`.
+
+```text
+play_sound_looped "music"
 ```
 
 ### `stop_sound(name)`

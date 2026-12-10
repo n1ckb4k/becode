@@ -10,10 +10,15 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::fmt;
 use std::rc::Rc;
 
 use crate::ast::Stmt;
 use crate::error::{BeCodeError, Span};
+
+/// The signature of every built-in function.
+pub type BuiltinFn =
+    dyn Fn(&mut crate::interpreter::Interpreter, &[Value]) -> Result<Value, BeCodeError>;
 
 /// A scope: a map from variable names to values, plus an optional parent scope.
 #[derive(Clone)]
@@ -24,18 +29,48 @@ pub struct Env {
     pub parent: Option<Rc<RefCell<Env>>>,
 }
 
+impl Default for Env {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Env {
     pub fn new() -> Self {
-        Self { values: HashMap::new(), parent: None }
+        Self {
+            values: HashMap::new(),
+            parent: None,
+        }
     }
 
     pub fn with_parent(parent: Rc<RefCell<Env>>) -> Self {
-        Self { values: HashMap::new(), parent: Some(parent) }
+        Self {
+            values: HashMap::new(),
+            parent: Some(parent),
+        }
     }
 
     /// Define (or overwrite) a name in the *current* scope only.
     pub fn define(&mut self, name: String, value: Value) {
         self.values.insert(name, value);
+    }
+
+    /// Assign to a name that already exists, searching the scope chain.
+    /// Returns `false` if the name is not defined anywhere (in which case
+    /// the caller should create it with [`Env::define`]).
+    ///
+    /// Updating an existing name instead of always shadowing it keeps
+    /// closures working: `count is count + 1` inside a nested function
+    /// updates the outer `count`.
+    pub fn assign(&mut self, name: &str, value: Value) -> bool {
+        if self.values.contains_key(name) {
+            self.values.insert(name.to_string(), value);
+            return true;
+        }
+        if let Some(parent) = &self.parent {
+            return parent.borrow_mut().assign(name, value);
+        }
+        false
     }
 
     /// Look up a name, walking up the scope chain. Returns `None` if the name
@@ -78,7 +113,7 @@ pub enum Value {
         /// The name shown in error messages.
         name: String,
         /// The implementation. Receives the interpreter and the argument values.
-        func: Rc<dyn Fn(&mut crate::interpreter::Interpreter, &[Value]) -> Result<Value, BeCodeError>>,
+        func: Rc<BuiltinFn>,
     },
 }
 
@@ -91,28 +126,6 @@ impl Value {
             Value::Null => false,
             Value::Bool(b) => *b,
             _ => true,
-        }
-    }
-
-    /// Convert the value to a human readable string (used by `print`).
-    pub fn to_string(&self) -> String {
-        match self {
-            Value::Num(n) => {
-                if n.fract() == 0.0 && n.is_finite() {
-                    format!("{}", *n as i64)
-                } else {
-                    format!("{}", n)
-                }
-            }
-            Value::Str(s) => s.clone(),
-            Value::Bool(b) => b.to_string(),
-            Value::Null => "null".to_string(),
-            Value::List(items) => {
-                let parts: Vec<String> = items.iter().map(|v| v.to_string()).collect();
-                format!("[{}]", parts.join(", "))
-            }
-            Value::Function { .. } => "<function>".to_string(),
-            Value::Builtin { name, .. } => format!("<builtin {}>", name),
         }
     }
 
@@ -154,6 +167,32 @@ impl Value {
     /// Returns `true` if this value can be called like a function.
     pub fn is_callable(&self) -> bool {
         matches!(self, Value::Function { .. } | Value::Builtin { .. })
+    }
+}
+
+impl fmt::Display for Value {
+    /// Human readable form, used by `print` and `str(...)`.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Value::Num(n) => {
+                // Whole numbers print without a trailing ".0". The range
+                // check keeps very large values from saturating the i64 cast.
+                if n.fract() == 0.0 && n.is_finite() && n.abs() < 9.0e15 {
+                    write!(f, "{}", *n as i64)
+                } else {
+                    write!(f, "{}", n)
+                }
+            }
+            Value::Str(s) => write!(f, "{}", s),
+            Value::Bool(b) => write!(f, "{}", b),
+            Value::Null => write!(f, "null"),
+            Value::List(items) => {
+                let parts: Vec<String> = items.iter().map(|v| v.to_string()).collect();
+                write!(f, "[{}]", parts.join(", "))
+            }
+            Value::Function { .. } => write!(f, "<function>"),
+            Value::Builtin { name, .. } => write!(f, "<builtin {}>", name),
+        }
     }
 }
 

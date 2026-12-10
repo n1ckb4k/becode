@@ -47,9 +47,12 @@ use crate::value::Value;
 use macroquad::audio::{load_sound, play_sound, stop_sound, PlaySoundParams, Sound};
 use macroquad::color::{self, Color};
 use macroquad::input::{self, KeyCode, MouseButton};
-use macroquad::shapes::{draw_circle, draw_line, draw_rectangle};
-use macroquad::text::draw_text;
-use macroquad::texture::{draw_texture, load_texture, Texture2D};
+use macroquad::math::vec2;
+use macroquad::shapes::{draw_circle, draw_line, draw_rectangle, draw_triangle};
+use macroquad::text::{draw_text, measure_text};
+use macroquad::texture::{
+    draw_texture, draw_texture_ex, load_texture, DrawTextureParams, Texture2D,
+};
 use macroquad::window::{self, request_new_screen_size};
 
 /// The 2D game context.
@@ -84,15 +87,21 @@ impl GameContext {
     /// frame, from inside `macroquad::main`.
     pub async fn preload_assets(&mut self) -> Result<(), BeCodeError> {
         for (name, path) in self.pending_textures.drain(..) {
-            let texture = load_texture(&path)
-                .await
-                .map_err(|e| BeCodeError::runtime(format!("could not load sprite '{}' from '{}': {}", name, path, e), crate::error::Span::new(0, 0)))?;
+            let texture = load_texture(&path).await.map_err(|e| {
+                BeCodeError::runtime(
+                    format!("could not load sprite '{}' from '{}': {}", name, path, e),
+                    crate::error::Span::new(0, 0),
+                )
+            })?;
             self.textures.insert(name, texture);
         }
         for (name, path) in self.pending_sounds.drain(..) {
-            let sound = load_sound(&path)
-                .await
-                .map_err(|e| BeCodeError::runtime(format!("could not load sound '{}' from '{}': {}", name, path, e), crate::error::Span::new(0, 0)))?;
+            let sound = load_sound(&path).await.map_err(|e| {
+                BeCodeError::runtime(
+                    format!("could not load sound '{}' from '{}': {}", name, path, e),
+                    crate::error::Span::new(0, 0),
+                )
+            })?;
             self.sounds.insert(name, sound);
         }
         Ok(())
@@ -125,7 +134,10 @@ pub fn parse_color(s: &str) -> Result<Color, BeCodeError> {
     }
     if let Some(rest) = s.strip_prefix('#') {
         let v = u32::from_str_radix(rest, 16).map_err(|_| {
-            BeCodeError::runtime(format!("invalid color '{}'", s), crate::error::Span::new(0, 0))
+            BeCodeError::runtime(
+                format!("invalid color '{}'", s),
+                crate::error::Span::new(0, 0),
+            )
         })?;
         if rest.len() == 6 {
             return Ok(Color::from_rgba(
@@ -151,15 +163,24 @@ pub fn parse_color(s: &str) -> Result<Color, BeCodeError> {
     if let Some(inner) = s.strip_prefix("rgb(").and_then(|x| x.strip_suffix(')')) {
         let parts: Vec<&str> = inner.split(',').map(|x| x.trim()).collect();
         if parts.len() == 3 {
-            let r = parts[0]
-                .parse::<u8>()
-                .map_err(|_| BeCodeError::runtime(format!("invalid color '{}'", s), crate::error::Span::new(0, 0)))?;
-            let g = parts[1]
-                .parse::<u8>()
-                .map_err(|_| BeCodeError::runtime(format!("invalid color '{}'", s), crate::error::Span::new(0, 0)))?;
-            let b = parts[2]
-                .parse::<u8>()
-                .map_err(|_| BeCodeError::runtime(format!("invalid color '{}'", s), crate::error::Span::new(0, 0)))?;
+            let r = parts[0].parse::<u8>().map_err(|_| {
+                BeCodeError::runtime(
+                    format!("invalid color '{}'", s),
+                    crate::error::Span::new(0, 0),
+                )
+            })?;
+            let g = parts[1].parse::<u8>().map_err(|_| {
+                BeCodeError::runtime(
+                    format!("invalid color '{}'", s),
+                    crate::error::Span::new(0, 0),
+                )
+            })?;
+            let b = parts[2].parse::<u8>().map_err(|_| {
+                BeCodeError::runtime(
+                    format!("invalid color '{}'", s),
+                    crate::error::Span::new(0, 0),
+                )
+            })?;
             return Ok(Color::from_rgba(r, g, b, 255));
         }
     }
@@ -195,21 +216,46 @@ pub fn parse_key(s: &str) -> Option<KeyCode> {
         let c = s.chars().next().unwrap();
         if c.is_ascii_lowercase() {
             return Some(match c {
-                'a' => KeyCode::A, 'b' => KeyCode::B, 'c' => KeyCode::C, 'd' => KeyCode::D,
-                'e' => KeyCode::E, 'f' => KeyCode::F, 'g' => KeyCode::G, 'h' => KeyCode::H,
-                'i' => KeyCode::I, 'j' => KeyCode::J, 'k' => KeyCode::K, 'l' => KeyCode::L,
-                'm' => KeyCode::M, 'n' => KeyCode::N, 'o' => KeyCode::O, 'p' => KeyCode::P,
-                'q' => KeyCode::Q, 'r' => KeyCode::R, 's' => KeyCode::S, 't' => KeyCode::T,
-                'u' => KeyCode::U, 'v' => KeyCode::V, 'w' => KeyCode::W, 'x' => KeyCode::X,
-                'y' => KeyCode::Y, 'z' => KeyCode::Z,
+                'a' => KeyCode::A,
+                'b' => KeyCode::B,
+                'c' => KeyCode::C,
+                'd' => KeyCode::D,
+                'e' => KeyCode::E,
+                'f' => KeyCode::F,
+                'g' => KeyCode::G,
+                'h' => KeyCode::H,
+                'i' => KeyCode::I,
+                'j' => KeyCode::J,
+                'k' => KeyCode::K,
+                'l' => KeyCode::L,
+                'm' => KeyCode::M,
+                'n' => KeyCode::N,
+                'o' => KeyCode::O,
+                'p' => KeyCode::P,
+                'q' => KeyCode::Q,
+                'r' => KeyCode::R,
+                's' => KeyCode::S,
+                't' => KeyCode::T,
+                'u' => KeyCode::U,
+                'v' => KeyCode::V,
+                'w' => KeyCode::W,
+                'x' => KeyCode::X,
+                'y' => KeyCode::Y,
+                'z' => KeyCode::Z,
                 _ => return None,
             });
         }
         if c.is_ascii_digit() {
             return Some(match c {
-                '0' => KeyCode::Key0, '1' => KeyCode::Key1, '2' => KeyCode::Key2,
-                '3' => KeyCode::Key3, '4' => KeyCode::Key4, '5' => KeyCode::Key5,
-                '6' => KeyCode::Key6, '7' => KeyCode::Key7, '8' => KeyCode::Key8,
+                '0' => KeyCode::Key0,
+                '1' => KeyCode::Key1,
+                '2' => KeyCode::Key2,
+                '3' => KeyCode::Key3,
+                '4' => KeyCode::Key4,
+                '5' => KeyCode::Key5,
+                '6' => KeyCode::Key6,
+                '7' => KeyCode::Key7,
+                '8' => KeyCode::Key8,
                 '9' => KeyCode::Key9,
                 _ => return None,
             });
@@ -220,11 +266,19 @@ pub fn parse_key(s: &str) -> Option<KeyCode> {
             if let Some(n) = d.to_digit(10) {
                 if (1..=12).contains(&n) {
                     return Some(match n {
-                        1 => KeyCode::F1, 2 => KeyCode::F2, 3 => KeyCode::F3,
-                        4 => KeyCode::F4, 5 => KeyCode::F5, 6 => KeyCode::F6,
-                        7 => KeyCode::F7, 8 => KeyCode::F8, 9 => KeyCode::F9,
+                        1 => KeyCode::F1,
+                        2 => KeyCode::F2,
+                        3 => KeyCode::F3,
+                        4 => KeyCode::F4,
+                        5 => KeyCode::F5,
+                        6 => KeyCode::F6,
+                        7 => KeyCode::F7,
+                        8 => KeyCode::F8,
+                        9 => KeyCode::F9,
                         _ => match n {
-                            10 => KeyCode::F10, 11 => KeyCode::F11, 12 => KeyCode::F12,
+                            10 => KeyCode::F10,
+                            11 => KeyCode::F11,
+                            12 => KeyCode::F12,
                             _ => return None,
                         },
                     });
@@ -284,7 +338,16 @@ pub fn register_game(interp: &mut Interpreter) {
     builtin!("mouse_button_down", mouse_button_down_fn);
     builtin!("load_sound", load_sound_fn);
     builtin!("play_sound", play_sound_fn);
+    builtin!("play_sound_looped", play_sound_looped_fn);
     builtin!("stop_sound", stop_sound_fn);
+    builtin!("key_released", key_released_fn);
+    builtin!("mouse_button_pressed", mouse_button_pressed_fn);
+    builtin!("screen_width", screen_width_fn);
+    builtin!("screen_height", screen_height_fn);
+    builtin!("fps", fps_fn);
+    builtin!("draw_triangle", draw_triangle_fn);
+    builtin!("draw_sprite_scaled", draw_sprite_scaled_fn);
+    builtin!("text_width", text_width_fn);
 }
 
 // ---------------------------------------------------------------------------
@@ -415,10 +478,12 @@ fn draw_sprite_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeC
     let y = args[2].as_num(interp.current_span)? as f32;
     let g = ctx(interp)?;
     let borrowed = g.borrow();
-    let texture = borrowed
-        .textures
-        .get(&name)
-        .ok_or_else(|| crate::error::BeCodeError::runtime(format!("sprite '{}' is not loaded (call load_sprite first)", name), interp.current_span))?;
+    let texture = borrowed.textures.get(&name).ok_or_else(|| {
+        crate::error::BeCodeError::runtime(
+            format!("sprite '{}' is not loaded (call load_sprite first)", name),
+            interp.current_span,
+        )
+    })?;
     draw_texture(texture, x, y, color::WHITE);
     Ok(Value::Null)
 }
@@ -470,7 +535,10 @@ fn mouse_button_down_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Valu
     }
     let button = args[0].as_str(interp.current_span)?;
     let b = parse_mouse_button(&button).ok_or_else(|| {
-        crate::error::BeCodeError::runtime(format!("unknown mouse button '{}'", button), interp.current_span)
+        crate::error::BeCodeError::runtime(
+            format!("unknown mouse button '{}'", button),
+            interp.current_span,
+        )
     })?;
     Ok(Value::Bool(input::is_mouse_button_down(b)))
 }
@@ -499,11 +567,19 @@ fn play_sound_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCo
     let name = args[0].as_str(interp.current_span)?;
     let g = ctx(interp)?;
     let borrowed = g.borrow();
-    let sound = borrowed
-        .sounds
-        .get(&name)
-        .ok_or_else(|| crate::error::BeCodeError::runtime(format!("sound '{}' is not loaded (call load_sound first)", name), interp.current_span))?;
-    play_sound(sound, PlaySoundParams { looped: false, volume: 1.0 });
+    let sound = borrowed.sounds.get(&name).ok_or_else(|| {
+        crate::error::BeCodeError::runtime(
+            format!("sound '{}' is not loaded (call load_sound first)", name),
+            interp.current_span,
+        )
+    })?;
+    play_sound(
+        sound,
+        PlaySoundParams {
+            looped: false,
+            volume: 1.0,
+        },
+    );
     Ok(Value::Null)
 }
 
@@ -517,10 +593,145 @@ fn stop_sound_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCo
     let name = args[0].as_str(interp.current_span)?;
     let g = ctx(interp)?;
     let borrowed = g.borrow();
-    let sound = borrowed
-        .sounds
-        .get(&name)
-        .ok_or_else(|| crate::error::BeCodeError::runtime(format!("sound '{}' is not loaded (call load_sound first)", name), interp.current_span))?;
+    let sound = borrowed.sounds.get(&name).ok_or_else(|| {
+        crate::error::BeCodeError::runtime(
+            format!("sound '{}' is not loaded (call load_sound first)", name),
+            interp.current_span,
+        )
+    })?;
     stop_sound(sound);
     Ok(Value::Null)
+}
+
+fn play_sound_looped_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
+    if args.len() != 1 {
+        return Err(crate::error::BeCodeError::runtime(
+            "play_sound_looped(name) expects 1 argument",
+            interp.current_span,
+        ));
+    }
+    let name = args[0].as_str(interp.current_span)?;
+    let g = ctx(interp)?;
+    let borrowed = g.borrow();
+    let sound = borrowed.sounds.get(&name).ok_or_else(|| {
+        crate::error::BeCodeError::runtime(
+            format!("sound '{}' is not loaded (call load_sound first)", name),
+            interp.current_span,
+        )
+    })?;
+    play_sound(
+        sound,
+        PlaySoundParams {
+            looped: true,
+            volume: 1.0,
+        },
+    );
+    Ok(Value::Null)
+}
+
+fn key_released_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
+    if args.len() != 1 {
+        return Err(crate::error::BeCodeError::runtime(
+            "key_released(key) expects 1 argument",
+            interp.current_span,
+        ));
+    }
+    let key = args[0].as_str(interp.current_span)?;
+    let code = parse_key(&key).ok_or_else(|| {
+        crate::error::BeCodeError::runtime(format!("unknown key '{}'", key), interp.current_span)
+    })?;
+    Ok(Value::Bool(input::is_key_released(code)))
+}
+
+fn mouse_button_pressed_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
+    if args.len() != 1 {
+        return Err(crate::error::BeCodeError::runtime(
+            "mouse_button_pressed(button) expects 1 argument",
+            interp.current_span,
+        ));
+    }
+    let button = args[0].as_str(interp.current_span)?;
+    let b = parse_mouse_button(&button).ok_or_else(|| {
+        crate::error::BeCodeError::runtime(
+            format!("unknown mouse button '{}'", button),
+            interp.current_span,
+        )
+    })?;
+    Ok(Value::Bool(input::is_mouse_button_pressed(b)))
+}
+
+fn screen_width_fn(_interp: &mut Interpreter, _args: &[Value]) -> Result<Value, BeCodeError> {
+    Ok(Value::Num(window::screen_width() as f64))
+}
+
+fn screen_height_fn(_interp: &mut Interpreter, _args: &[Value]) -> Result<Value, BeCodeError> {
+    Ok(Value::Num(window::screen_height() as f64))
+}
+
+fn fps_fn(_interp: &mut Interpreter, _args: &[Value]) -> Result<Value, BeCodeError> {
+    Ok(Value::Num(macroquad::time::get_fps() as f64))
+}
+
+fn draw_triangle_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
+    if args.len() != 7 {
+        return Err(crate::error::BeCodeError::runtime(
+            "draw_triangle(x1, y1, x2, y2, x3, y3, color) expects 7 arguments",
+            interp.current_span,
+        ));
+    }
+    let x1 = args[0].as_num(interp.current_span)? as f32;
+    let y1 = args[1].as_num(interp.current_span)? as f32;
+    let x2 = args[2].as_num(interp.current_span)? as f32;
+    let y2 = args[3].as_num(interp.current_span)? as f32;
+    let x3 = args[4].as_num(interp.current_span)? as f32;
+    let y3 = args[5].as_num(interp.current_span)? as f32;
+    let color = parse_color(&args[6].as_str(interp.current_span)?)?;
+    draw_triangle(vec2(x1, y1), vec2(x2, y2), vec2(x3, y3), color);
+    Ok(Value::Null)
+}
+
+fn draw_sprite_scaled_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
+    if args.len() != 4 {
+        return Err(crate::error::BeCodeError::runtime(
+            "draw_sprite_scaled(name, x, y, scale) expects 4 arguments",
+            interp.current_span,
+        ));
+    }
+    let name = args[0].as_str(interp.current_span)?;
+    let x = args[1].as_num(interp.current_span)? as f32;
+    let y = args[2].as_num(interp.current_span)? as f32;
+    let scale = args[3].as_num(interp.current_span)? as f32;
+    let g = ctx(interp)?;
+    let borrowed = g.borrow();
+    let texture = borrowed.textures.get(&name).ok_or_else(|| {
+        crate::error::BeCodeError::runtime(
+            format!("sprite '{}' is not loaded (call load_sprite first)", name),
+            interp.current_span,
+        )
+    })?;
+    let size = vec2(texture.width() * scale, texture.height() * scale);
+    draw_texture_ex(
+        texture,
+        x,
+        y,
+        color::WHITE,
+        DrawTextureParams {
+            dest_size: Some(size),
+            ..Default::default()
+        },
+    );
+    Ok(Value::Null)
+}
+
+fn text_width_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
+    if args.len() != 2 {
+        return Err(crate::error::BeCodeError::runtime(
+            "text_width(text, size) expects 2 arguments",
+            interp.current_span,
+        ));
+    }
+    let text = args[0].as_str(interp.current_span)?;
+    let size = args[1].as_num(interp.current_span)? as u16;
+    let measurement = measure_text(&text, None, size, 1.0);
+    Ok(Value::Num(measurement.width as f64))
 }
