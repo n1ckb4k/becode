@@ -87,6 +87,12 @@ impl Interpreter {
 
     /// Run BeCode source text.
     pub fn run_source(&mut self, source: &str) -> Result<(), BeCodeError> {
+        // Add the offending source line to every error before returning it.
+        self.run_source_inner(source)
+            .map_err(|e| e.with_source(source))
+    }
+
+    fn run_source_inner(&mut self, source: &str) -> Result<(), BeCodeError> {
         let tokens = crate::lexer::Lexer::new(source).tokenize()?;
         let mut parser = crate::parser::Parser::new(&tokens);
         let stmts = parser.parse()?;

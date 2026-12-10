@@ -455,8 +455,9 @@ end
 | `len(x)` | Length of text or a list. |
 | `type(x)` | The type name as text (`"number"`, `"text"`, ...). |
 | `abs(x)` | Absolute value of a number. |
-| `max(a, b)` | The larger of two numbers. |
-| `min(a, b)` | The smaller of two numbers. |
+| `max(a, b, ...)` / `max(list)` | The largest number. |
+| `min(a, b, ...)` / `min(list)` | The smallest number. |
+| `clamp(x, low, high)` | Keep `x` between `low` and `high`. |
 | `round(x)` | Round to the nearest whole number. |
 | `floor(x)` | Round down. |
 | `ceil(x)` | Round up. |
@@ -465,6 +466,9 @@ end
 | `rand()` | A random number from 0 (inclusive) to 1 (exclusive). |
 | `rand_range(a, b)` | A random number between `a` and `b`. |
 | `range(start, end[, step])` | A list of numbers from `start` up to (not including) `end`. |
+| `choice(list)` | A random item from a list. |
+| `shuffle(list)` | A randomly reordered copy of a list. |
+| `rand_int(low, high)` | A random whole number from `low` to `high` (inclusive). |
 | `upper(text)` | Text in uppercase. |
 | `lower(text)` | Text in lowercase. |
 | `trim(text)` | Text without spaces at either end. |

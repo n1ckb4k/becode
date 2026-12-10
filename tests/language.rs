@@ -285,6 +285,25 @@ fn runtime_error_points_at_the_right_line() {
 }
 
 #[test]
+fn error_message_shows_the_source_line() {
+    let message = err("x is 1\nprint nope\n");
+    assert!(message.contains("print nope"), "{}", message);
+    assert!(message.contains("^"), "{}", message);
+}
+
+#[test]
+fn more_number_and_random_helpers() {
+    assert_eq!(
+        ok("print max([3, 9, 4])\nprint min(5, 2, 8)\nprint clamp(12, 0, 10)\nprint rand_int(1, 1)\n"),
+        "9\n2\n10\n1\n"
+    );
+    assert_eq!(
+        ok("print contains([1, 2, 3], choice([1, 2, 3]))\nprint len(shuffle([1, 2, 3]))\n"),
+        "true\n3\n"
+    );
+}
+
+#[test]
 fn out_of_range_index_reports_length() {
     let message = err("nums is [1, 2]\nprint nums[5]\n");
     assert!(message.contains("line 2"), "{}", message);

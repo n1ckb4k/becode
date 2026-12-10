@@ -122,6 +122,19 @@ range(0, 3)    # [0, 1, 2]
 contains(nums, 2)
 ```
 
+## Random and numbers
+
+```text
+rand()                  # 0 up to 1
+rand_range(1, 10)
+rand_int(1, 6)          # a dice roll!
+choice(["red", "blue"])
+shuffle(nums)
+clamp(12, 0, 10)         # 10
+max(3, 9)
+min([4, 2, 8])          # 2
+```
+
 ## Functions
 
 ```text

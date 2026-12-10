@@ -58,6 +58,10 @@ pub fn register_core(interp: &mut Interpreter) {
     builtin!(interp, "sort", sort_fn);
     builtin!(interp, "reverse", reverse_fn);
     builtin!(interp, "sum", sum_fn);
+    builtin!(interp, "clamp", clamp_fn);
+    builtin!(interp, "choice", choice_fn);
+    builtin!(interp, "shuffle", shuffle_fn);
+    builtin!(interp, "rand_int", rand_int_fn);
 }
 
 // ---------------------------------------------------------------------------
@@ -197,28 +201,50 @@ fn abs_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError
     Ok(Value::Num(n.abs()))
 }
 
-fn max_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
-    if args.len() != 2 {
+/// Collect numbers from `max` / `min` style arguments: either a single list
+/// or any number of separate numbers.
+fn numbers_from_args(
+    interp: &Interpreter,
+    args: &[Value],
+    name: &str,
+) -> Result<Vec<f64>, BeCodeError> {
+    if args.is_empty() {
         return Err(BeCodeError::runtime(
-            "max(a, b) expects 2 arguments",
+            format!("{} needs at least one number", name),
             interp.current_span,
         ));
     }
-    let a = args[0].as_num(interp.current_span)?;
-    let b = args[1].as_num(interp.current_span)?;
-    Ok(Value::Num(a.max(b)))
+    let mut nums = Vec::new();
+    if args.len() == 1 {
+        if let Value::List(items) = &args[0] {
+            for item in items {
+                nums.push(item.as_num(interp.current_span)?);
+            }
+            if nums.is_empty() {
+                return Err(BeCodeError::runtime(
+                    format!("{} of an empty list", name),
+                    interp.current_span,
+                ));
+            }
+            return Ok(nums);
+        }
+    }
+    for arg in args {
+        nums.push(arg.as_num(interp.current_span)?);
+    }
+    Ok(nums)
+}
+
+fn max_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
+    let nums = numbers_from_args(interp, args, "max")?;
+    Ok(Value::Num(
+        nums.into_iter().fold(f64::NEG_INFINITY, f64::max),
+    ))
 }
 
 fn min_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
-    if args.len() != 2 {
-        return Err(BeCodeError::runtime(
-            "min(a, b) expects 2 arguments",
-            interp.current_span,
-        ));
-    }
-    let a = args[0].as_num(interp.current_span)?;
-    let b = args[1].as_num(interp.current_span)?;
-    Ok(Value::Num(a.min(b)))
+    let nums = numbers_from_args(interp, args, "min")?;
+    Ok(Value::Num(nums.into_iter().fold(f64::INFINITY, f64::min)))
 }
 
 fn round_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
@@ -551,4 +577,72 @@ fn sum_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError
         total += item.as_num(interp.current_span)?;
     }
     Ok(Value::Num(total))
+}
+
+fn clamp_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
+    check_args(interp, args, "clamp", 3, 3)?;
+    let x = args[0].as_num(interp.current_span)?;
+    let low = args[1].as_num(interp.current_span)?;
+    let high = args[2].as_num(interp.current_span)?;
+    if low > high {
+        return Err(BeCodeError::runtime(
+            "clamp(x, low, high) needs low to be less than or equal to high",
+            interp.current_span,
+        ));
+    }
+    Ok(Value::Num(x.clamp(low, high)))
+}
+
+fn choice_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
+    check_args(interp, args, "choice", 1, 1)?;
+    let items = match &args[0] {
+        Value::List(items) => items,
+        other => {
+            return Err(BeCodeError::runtime(
+                format!("choice expects a list, got {}", other.type_name()),
+                interp.current_span,
+            ))
+        }
+    };
+    if items.is_empty() {
+        return Err(BeCodeError::runtime(
+            "choice cannot pick from an empty list",
+            interp.current_span,
+        ));
+    }
+    let i = (interp.next_rng() * items.len() as f64) as usize;
+    Ok(items[i.min(items.len() - 1)].clone())
+}
+
+fn shuffle_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
+    check_args(interp, args, "shuffle", 1, 1)?;
+    let mut items = match &args[0] {
+        Value::List(items) => items.clone(),
+        other => {
+            return Err(BeCodeError::runtime(
+                format!("shuffle expects a list, got {}", other.type_name()),
+                interp.current_span,
+            ))
+        }
+    };
+    // Fisher-Yates: swap each item with a random earlier one.
+    for i in (1..items.len()).rev() {
+        let j = (interp.next_rng() * (i + 1) as f64) as usize;
+        items.swap(i, j.min(i));
+    }
+    Ok(Value::List(items))
+}
+
+fn rand_int_fn(interp: &mut Interpreter, args: &[Value]) -> Result<Value, BeCodeError> {
+    check_args(interp, args, "rand_int", 2, 2)?;
+    let low = args[0].as_num(interp.current_span)?.ceil();
+    let high = args[1].as_num(interp.current_span)?.floor();
+    if low > high {
+        return Err(BeCodeError::runtime(
+            "rand_int(low, high) needs low to be less than or equal to high",
+            interp.current_span,
+        ));
+    }
+    let n = low + (interp.next_rng() * (high - low + 1.0)).floor();
+    Ok(Value::Num(n.min(high)))
 }
