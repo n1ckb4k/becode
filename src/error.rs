@@ -44,16 +44,27 @@ pub enum BeCodeError {
 
 impl BeCodeError {
     pub fn lexical(message: impl Into<String>, span: Span) -> Self {
-        Self::Lexical { message: message.into(), span }
+        Self::Lexical {
+            message: message.into(),
+            span,
+        }
     }
     pub fn parse(message: impl Into<String>, span: Span) -> Self {
-        Self::Parse { message: message.into(), span }
+        Self::Parse {
+            message: message.into(),
+            span,
+        }
     }
     pub fn runtime(message: impl Into<String>, span: Span) -> Self {
-        Self::Runtime { message: message.into(), span }
+        Self::Runtime {
+            message: message.into(),
+            span,
+        }
     }
     pub fn io(message: impl Into<String>) -> Self {
-        Self::Io { message: message.into() }
+        Self::Io {
+            message: message.into(),
+        }
     }
 }
 

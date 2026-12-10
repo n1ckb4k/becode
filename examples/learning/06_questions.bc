@@ -1,0 +1,22 @@
+# Lesson 6 - Talking with the computer
+# Run me with: becode examples/learning/06_questions.bc
+# (The computer will wait for you to type.)
+
+name is input "What is your name? "
+print "Hi " + name + "!"
+
+# input gives text. int turns text into a number.
+n is int(input "Pick a number: ")
+print n + 1
+
+# A tiny quiz.
+score is 0
+answer is input "What is 2 + 2? "
+
+if answer is "4" then
+    print "Yes! 🎉"
+    score is score + 1
+otherwise
+    print "It is 4."
+end
+print "Your score: " + score

@@ -23,9 +23,31 @@ pub enum TokenKind {
     Str(String),
     Ident(String),
 
-    Plus, Minus, Star, Slash, Percent, StarStar,
-    Eq, EqEq, Neq, Lt, Gt, Le, Ge, Bang,
-    LParen, RParen, LBracket, RBracket, Comma, Dot,
+    Plus,
+    Minus,
+    Star,
+    Slash,
+    Percent,
+    StarStar,
+    PlusEq,
+    MinusEq,
+    StarEq,
+    SlashEq,
+    PercentEq,
+    Eq,
+    EqEq,
+    Neq,
+    Lt,
+    Gt,
+    Le,
+    Ge,
+    Bang,
+    LParen,
+    RParen,
+    LBracket,
+    RBracket,
+    Comma,
+    Dot,
 
     Newline,
     Indent,
@@ -96,49 +118,76 @@ impl Lexer {
 
         // ---- handle indentation at the start of a line ----
         if self.at_line_start {
-            self.at_line_start = false;
-            let indent = self.count_indent()?;
-            match indent.cmp(self.indent_stack.last().unwrap()) {
-                Ordering::Greater => {
-                    self.indent_stack.push(indent);
-                    return Ok(Token {
-                        kind: TokenKind::Indent,
-                        span: Span::new(self.line, self.col),
-                    });
+            // Blank lines and comment-only lines never change indentation,
+            // so skip over them until we reach a line with real content.
+            loop {
+                let (indent, had_tab) = self.count_indent();
+                if self.is_at_eof() {
+                    break;
                 }
-                Ordering::Less => {
-                    let mut dedents = Vec::new();
-                    while self.indent_stack.last() > Some(&indent) {
-                        self.indent_stack.pop();
-                        dedents.push(Span::new(self.line, self.col));
+                if self.is_at_newline() {
+                    self.advance_past_newline();
+                    continue;
+                }
+                if self.peek() == Some('#') {
+                    while let Some(c) = self.peek() {
+                        if c == '\n' {
+                            break;
+                        }
+                        self.advance();
                     }
-                    if self.indent_stack.last() != Some(&indent) {
-                        return Err(BeCodeError::lexical(
-                            "unexpected indent",
-                            Span::new(self.line, self.col),
-                        ));
-                    }
-                    // Queue dedents so they are emitted in the correct order.
-                    for span in dedents.into_iter().rev() {
-                        self.pending.push(Token {
-                            kind: TokenKind::Dedent,
-                            span,
+                    continue;
+                }
+                if had_tab {
+                    return Err(BeCodeError::lexical(
+                        "tabs are not allowed for indentation; use spaces",
+                        Span::new(self.line, self.col),
+                    ));
+                }
+                self.at_line_start = false;
+                match indent.cmp(self.indent_stack.last().unwrap()) {
+                    Ordering::Greater => {
+                        self.indent_stack.push(indent);
+                        return Ok(Token {
+                            kind: TokenKind::Indent,
+                            span: Span::new(self.line, self.col),
                         });
                     }
-                    // If there are queued dedents, return the first one now.
-                    if !self.pending.is_empty() {
-                        self.pending_idx = 0;
-                        let tok = self.pending[0].clone();
-                        self.pending_idx = 1;
-                        if self.pending_idx == self.pending.len() {
-                            self.pending.clear();
-                            self.pending_idx = 0;
+                    Ordering::Less => {
+                        let mut dedents = Vec::new();
+                        while self.indent_stack.last() > Some(&indent) {
+                            self.indent_stack.pop();
+                            dedents.push(Span::new(self.line, self.col));
                         }
-                        return Ok(tok);
+                        if self.indent_stack.last() != Some(&indent) {
+                            return Err(BeCodeError::lexical(
+                                "unexpected indent",
+                                Span::new(self.line, self.col),
+                            ));
+                        }
+                        // Queue dedents so they are emitted in the correct order.
+                        for span in dedents.into_iter().rev() {
+                            self.pending.push(Token {
+                                kind: TokenKind::Dedent,
+                                span,
+                            });
+                        }
+                        // If there are queued dedents, return the first one now.
+                        if !self.pending.is_empty() {
+                            self.pending_idx = 0;
+                            let tok = self.pending[0].clone();
+                            self.pending_idx = 1;
+                            if self.pending_idx == self.pending.len() {
+                                self.pending.clear();
+                                self.pending_idx = 0;
+                            }
+                            return Ok(tok);
+                        }
+                        // Otherwise fall through to tokenize the line content.
                     }
-                    // Otherwise fall through to tokenize the line content.
+                    Ordering::Equal => {}
                 }
-                Ordering::Equal => {}
+                break;
             }
         }
 
@@ -185,20 +234,26 @@ impl Lexer {
         self.tokenize_one()
     }
 
-    /// Count leading spaces on the current line and advance past them.
-    fn count_indent(&mut self) -> Result<usize, BeCodeError> {
+    /// Count leading whitespace on the current line and advance past it.
+    /// Returns the number of spaces and whether any tab was seen (tabs are
+    /// rejected later, but only on lines that actually contain code).
+    fn count_indent(&mut self) -> (usize, bool) {
         let mut count = 0;
-        while let Some(' ') = self.peek() {
-            count += 1;
-            self.advance();
+        let mut had_tab = false;
+        loop {
+            match self.peek() {
+                Some(' ') => {
+                    count += 1;
+                    self.advance();
+                }
+                Some('\t') => {
+                    had_tab = true;
+                    self.advance();
+                }
+                _ => break,
+            }
         }
-        if let Some('\t') = self.peek() {
-            return Err(BeCodeError::lexical(
-                "tabs are not allowed for indentation; use spaces",
-                Span::new(self.line, self.col),
-            ));
-        }
-        Ok(count)
+        (count, had_tab)
     }
 
     /// Skip spaces, tabs, and `#` comments. Stops before a newline.
@@ -241,9 +296,9 @@ impl Lexer {
     /// Tokenize the next real token (not indentation or newline).
     fn tokenize_one(&mut self) -> Result<Token, BeCodeError> {
         let span = Span::new(self.line, self.col);
-        let c = self.peek().ok_or_else(|| {
-            BeCodeError::lexical("unexpected end of input", span)
-        })?;
+        let c = self
+            .peek()
+            .ok_or_else(|| BeCodeError::lexical("unexpected end of input", span))?;
 
         let kind = match c {
             '0'..='9' => self.read_number()?,
@@ -251,11 +306,21 @@ impl Lexer {
             'a'..='z' | 'A'..='Z' | '_' => TokenKind::Ident(self.read_ident()),
             '+' => {
                 self.advance();
-                TokenKind::Plus
+                if self.peek() == Some('=') {
+                    self.advance();
+                    TokenKind::PlusEq
+                } else {
+                    TokenKind::Plus
+                }
             }
             '-' => {
                 self.advance();
-                TokenKind::Minus
+                if self.peek() == Some('=') {
+                    self.advance();
+                    TokenKind::MinusEq
+                } else {
+                    TokenKind::Minus
+                }
             }
             '*' => {
                 if self.peek2('*') {
@@ -264,16 +329,31 @@ impl Lexer {
                     TokenKind::StarStar
                 } else {
                     self.advance();
-                    TokenKind::Star
+                    if self.peek() == Some('=') {
+                        self.advance();
+                        TokenKind::StarEq
+                    } else {
+                        TokenKind::Star
+                    }
                 }
             }
             '/' => {
                 self.advance();
-                TokenKind::Slash
+                if self.peek() == Some('=') {
+                    self.advance();
+                    TokenKind::SlashEq
+                } else {
+                    TokenKind::Slash
+                }
             }
             '%' => {
                 self.advance();
-                TokenKind::Percent
+                if self.peek() == Some('=') {
+                    self.advance();
+                    TokenKind::PercentEq
+                } else {
+                    TokenKind::Percent
+                }
             }
             '=' => {
                 if self.peek2('=') {
@@ -351,22 +431,52 @@ impl Lexer {
     }
 
     fn read_number(&mut self) -> Result<TokenKind, BeCodeError> {
+        let start = Span::new(self.line, self.col);
         let mut s = String::new();
-        while let Some(c) = self.peek() {
-            if c.is_ascii_digit() || c == '.' {
-                s.push(c);
-                self.advance();
-            } else {
-                break;
+        while matches!(self.peek(), Some(c) if c.is_ascii_digit()) {
+            s.push(self.advance().unwrap());
+        }
+        if self.peek() == Some('.') {
+            s.push('.');
+            self.advance();
+            while matches!(self.peek(), Some(c) if c.is_ascii_digit()) {
+                s.push(self.advance().unwrap());
             }
         }
-        let n: f64 = s.parse().map_err(|_| {
-            BeCodeError::lexical("invalid number literal", Span::new(self.line, self.col))
-        })?;
+        // Scientific notation: 1e3, 2.5e-2.
+        if matches!(self.peek(), Some('e') | Some('E')) {
+            let next = self.chars.get(self.pos + 1).copied();
+            let after = self.chars.get(self.pos + 2).copied();
+            let valid = matches!(next, Some(c) if c.is_ascii_digit())
+                || (matches!(next, Some('+') | Some('-'))
+                    && matches!(after, Some(c) if c.is_ascii_digit()));
+            if valid {
+                s.push(self.advance().unwrap());
+                if matches!(self.peek(), Some('+') | Some('-')) {
+                    s.push(self.advance().unwrap());
+                }
+                while matches!(self.peek(), Some(c) if c.is_ascii_digit()) {
+                    s.push(self.advance().unwrap());
+                }
+            }
+        }
+        // `1.2.3` is a common typo; point at the second dot.
+        if self.peek() == Some('.')
+            && matches!(self.chars.get(self.pos + 1), Some(c) if c.is_ascii_digit())
+        {
+            return Err(BeCodeError::lexical(
+                "invalid number literal: only one decimal point is allowed",
+                Span::new(self.line, self.col),
+            ));
+        }
+        let n: f64 = s
+            .parse()
+            .map_err(|_| BeCodeError::lexical("invalid number literal", start))?;
         Ok(TokenKind::Number(n))
     }
 
     fn read_string(&mut self) -> Result<String, BeCodeError> {
+        let start = Span::new(self.line, self.col);
         self.advance(); // consume opening quote
         let mut s = String::new();
         loop {
@@ -378,27 +488,42 @@ impl Lexer {
                 Some('\\') => {
                     self.advance();
                     match self.peek() {
-                        Some('n') => { s.push('\n'); self.advance(); }
-                        Some('t') => { s.push('\t'); self.advance(); }
-                        Some('r') => { s.push('\r'); self.advance(); }
-                        Some('\\') => { s.push('\\'); self.advance(); }
-                        Some('"') => { s.push('"'); self.advance(); }
-                        Some(c) => { s.push(c); self.advance(); }
+                        Some('n') => {
+                            s.push('\n');
+                            self.advance();
+                        }
+                        Some('t') => {
+                            s.push('\t');
+                            self.advance();
+                        }
+                        Some('r') => {
+                            s.push('\r');
+                            self.advance();
+                        }
+                        Some('\\') => {
+                            s.push('\\');
+                            self.advance();
+                        }
+                        Some('"') => {
+                            s.push('"');
+                            self.advance();
+                        }
+                        Some(c) => {
+                            s.push(c);
+                            self.advance();
+                        }
                         None => {
-                            return Err(BeCodeError::lexical(
-                                "unterminated string",
-                                Span::new(self.line, self.col),
-                            ));
+                            return Err(BeCodeError::lexical("unterminated string", start));
                         }
                     }
                 }
                 Some('\n') | None => {
-                    return Err(BeCodeError::lexical(
-                        "unterminated string",
-                        Span::new(self.line, self.col),
-                    ));
+                    return Err(BeCodeError::lexical("unterminated string", start));
                 }
-                Some(c) => { s.push(c); self.advance(); }
+                Some(c) => {
+                    s.push(c);
+                    self.advance();
+                }
             }
         }
     }
@@ -427,14 +552,19 @@ impl Lexer {
         let c = self.chars[self.pos];
         self.pos += 1;
         match c {
-            '\n' => { self.line += 1; self.col = 1; }
-            _ => { self.col += 1; }
+            '\n' => {
+                self.line += 1;
+                self.col = 1;
+            }
+            _ => {
+                self.col += 1;
+            }
         }
         Some(c)
     }
 
     /// Returns `true` if the character *after* the current one is `expected`.
     fn peek2(&self, expected: char) -> bool {
-        self.chars.get(self.pos + 1).map_or(false, |&c| c == expected)
+        self.chars.get(self.pos + 1).is_some_and(|&c| c == expected)
     }
 }

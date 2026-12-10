@@ -1,0 +1,27 @@
+# Lesson 2 - Boxes that hold things
+# Run me with: becode examples/learning/02_boxes.bc
+
+name is "Ada"
+print name
+
+# You can change what is in the box.
+color is "red"
+print color
+color is "blue"
+print color
+
+# Boxes can hold numbers.
+age is 5
+print age
+print age + 1
+
+# Math follows an order: * before +.
+print 2 + 3 * 4
+print (2 + 3) * 4
+
+# Text can hug text.
+print "Hello, " + name + "!"
+print "I am " + age + " years old"
+
+# Lines starting with # are notes for people.
+# The computer ignores them.
