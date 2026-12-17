@@ -1,0 +1,38 @@
+# Lesson 4 - Doing things again and again
+# Run me with: becode examples/learning/04_loops.bc
+
+for i from 1 to 5 then
+    print i
+end
+
+print "countdown:"
+for i from 10 to 1 step -2 then
+    print i
+end
+
+n is 0
+while n is less than 3 then
+    print "while " + n
+    n is n + 1
+end
+
+# break stops the loop.
+for i from 1 to 100 then
+    if i is 5 then break end
+    print "break at " + i
+end
+
+# continue skips this turn.
+for i from 1 to 5 then
+    if i is 3 then continue end
+    print "continue " + i
+end
+
+# A triangle made with a loop inside a loop.
+for row from 1 to 4 then
+    line is ""
+    for star from 1 to row then
+        line is line + "⭐"
+    end
+    print line
+end

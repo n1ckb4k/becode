@@ -1,0 +1,32 @@
+# Lesson 8 - Mistakes are okay
+# Run me with: becode examples/learning/08_mistakes.bc
+#
+# This file works. The broken examples are comments (they start with #).
+# Remove the # in front of one, run again, and read the error message.
+
+# Broken: the quote never closes.
+# print "Hello
+print "Hello"
+
+# Broken: the print line is not pushed in.
+# if 1 is less than 2 then
+# print "yes"
+# end
+if 1 is less than 2 then
+    print "pushed in!"
+end
+
+# Broken: this box does not exist yet.
+# print my_name
+my_name is "Ada"
+print my_name
+
+# Broken: the list has no spot 10.
+# nums is [1, 2, 3]
+# print nums[10]
+nums is [1, 2, 3]
+print nums[2]
+
+# Broken: you cannot share by zero.
+# print 5 / 0
+print "The end!"

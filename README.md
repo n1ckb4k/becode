@@ -47,6 +47,14 @@ end
 print "2 + 3 = " + str(add(2, 3))
 ```
 
+## New to programming?
+
+Start with the kid-friendly book in [`docs/`](docs/README.md). It assumes no
+experience at all, was written to be read aloud to a five-year-old, and comes
+with runnable examples in [`examples/learning/`](examples/learning/).
+
+For the complete (grown-up) reference, see [`LANGUAGE.md`](LANGUAGE.md).
+
 ## Installation
 
 You need the Rust toolchain (`rustc` and `cargo`). Then:
@@ -71,6 +79,15 @@ Run a BeCode source file:
 ```bash
 becode examples/hello.bc
 ```
+
+Run a one-liner, or start the interactive prompt:
+
+```bash
+becode -e 'print "Hello!"'
+becode            # interactive prompt (REPL)
+```
+
+Use `becode --help` for the full list of options.
 
 ## Making 2D games
 
@@ -132,10 +149,13 @@ becode/
 │   ├── interpreter.rs  # tree-walking interpreter
 │   ├── builtins.rs     # core built-in functions
 │   └── game.rs         # 2D game module (feature = "game")
+├── tests/
+│   └── language.rs     # end-to-end tests (run with `cargo test`)
 └── examples/           # example .bc programs
     ├── hello.bc
     ├── guess.bc
     ├── test_features.bc
+    ├── tour.bc
     └── game.bc
 ```
 

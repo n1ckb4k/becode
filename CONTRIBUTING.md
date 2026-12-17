@@ -38,8 +38,11 @@ https://github.com/n1ckb4k/becode.git under the `n1ckb4k` account.
 ```bash
 cargo build                 # core language
 cargo build --features game # include game commands
+cargo test                  # end-to-end language tests
 cargo run -- examples/hello.bc
 ```
+
+New language features should come with a test in `tests/language.rs`.
 
 ## License
 

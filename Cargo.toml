@@ -5,7 +5,6 @@ edition = "2021"
 description = "A beginner-friendly programming language with Python-inspired, indentation-based syntax and built-in commands for making 2D games."
 authors = ["n1ckb4k <n1ckb4k@users.noreply.github.com>"]
 repository = "https://github.com/n1ckb4k/becode.git"
-homepage = "https://github.com/n1ckb4k/becode.git"
 readme = "README.md"
 keywords = ["language", "interpreter", "beginner", "game", "2d"]
 categories = ["development::tools::interpreter"]
@@ -29,3 +28,9 @@ game = ["macroquad"]
 [dependencies]
 # The 2D game engine behind `becode --features game`.
 macroquad = { version = "0.4", optional = true }
+
+# The tree-walking interpreter is slow and stack-hungry without any
+# optimization, so give dev builds a little of it. This keeps deep
+# recursion working and makes running .bc files much faster.
+[profile.dev]
+opt-level = 2

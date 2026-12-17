@@ -1,0 +1,41 @@
+# Lesson 7 - Making your own commands
+# Run me with: becode examples/learning/07_functions.bc
+
+define cheer(name) then
+    print "Hooray for " + name + "!"
+end
+
+cheer "Ada"
+cheer "Alan"
+
+define double(n) then
+    return n * 2
+end
+print double(5)
+
+define add(a, b) then
+    return a + b
+end
+print add(2, 3)
+
+define shout(word) then
+    print upper(word) + "!!!"
+end
+shout "hello"
+
+# A function that uses itself is "recursive".
+define countdown(n) then
+    if n is greater than 0 then
+        print n
+        countdown(n - 1)
+    end
+end
+countdown(5)
+
+# Functions work nicely with lists.
+define greet(name) then
+    print "Hello, " + name
+end
+for friend in ["Ada", "Alan", "Grace"] then
+    greet(friend)
+end

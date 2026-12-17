@@ -1,0 +1,55 @@
+# A quick tour of BeCode's newer features.
+
+# --- plain `is` equality and elif ---
+score is 85
+if score is 100 then
+    print "perfect"
+elif score is greater than 80 then
+    print "great"
+else
+    print "keep going"
+end
+
+# --- lists: indexing, assignment, for-each ---
+colors is ["red", "green", "blue"]
+print colors[0]          # first
+print colors[-1]         # last
+colors[1] is "lime"
+for c in colors then
+    print upper(c)
+end
+
+# --- text helpers ---
+sentence is "  hello brave new world  "
+words is split(trim(sentence), " ")
+print words
+print join(words, "_")
+print replace("banana", "na", "NA")
+print substr("abcdef", 1, 3)
+
+# --- break / continue ---
+for n in range(1, 11) then
+    if n % 2 is 0 then continue end   # skip even numbers
+    if n is greater than 7 then break end
+    print "odd: " + n
+end
+
+# --- compound assignment ---
+total is 0
+for n in [1, 2, 3, 4] then
+    total += n
+end
+print "total = " + total
+
+# --- closures keep state ---
+define make_counter() then
+    count is 0
+    define next() then
+        count += 1
+        return count
+    end
+    return next
+end
+counter is make_counter()
+print counter()
+print counter()
